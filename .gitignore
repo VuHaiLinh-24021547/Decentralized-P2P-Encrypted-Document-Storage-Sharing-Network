@@ -1,0 +1,9 @@
+node_modules/
+dist/
+artifacts/
+cache/
+types/
+.data/
+.env
+packages/contracts/deployments/localhost.json
+.skills

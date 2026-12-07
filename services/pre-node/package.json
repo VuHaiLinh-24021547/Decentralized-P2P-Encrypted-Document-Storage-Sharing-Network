@@ -1,0 +1,16 @@
+{
+  "name": "@dvault/pre-node",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@dvault/crypto": "*",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "tsx": "^4.20.0",
+    "viem": "^2.58.10"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "dvault",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "npm test -w @dvault/contracts && npm test -w @dvault/crypto && npm test -w @dvault/pre-node",
+    "build": "npm run build -w @dvault/web"
+  }
+}

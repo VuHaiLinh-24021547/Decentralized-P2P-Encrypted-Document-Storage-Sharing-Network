@@ -162,6 +162,16 @@ async function sealFile(ctx: Ctx, file: File, onProgress: Progress) {
 }
 
 export async function upload(ctx: Ctx, file: File, onProgress: Progress) {
+  onProgress("Checking for duplicate file on-chain");
+  const fileHash = bytesToHex(await sha256(new Uint8Array(await file.arrayBuffer())));
+  const [exists, existingId, existingOwner] = await read<[boolean, bigint, Address]>(ctx, registry, "findByHash", [fileHash]);
+  if (exists) {
+    throw new Error(
+      getAddress(existingOwner) === ctx.account
+        ? `You already uploaded this file (Document #${existingId}).`
+        : `This file is already registered by ${existingOwner} (Document #${existingId}). Duplicate upload blocked.`,
+    );
+  }
   const s = await sealFile(ctx, file, onProgress);
   onProgress("Waiting for wallet signature");
   const receipt = await send(ctx, registry.address, registry.abi, "registerDocument", [

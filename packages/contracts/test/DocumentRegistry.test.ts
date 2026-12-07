@@ -123,6 +123,23 @@ describe("DocumentRegistry", () => {
     assert.deepEqual(actions, [0, 3, 1, 4]);
   });
 
+  it("rejects duplicate file hashes and reports the original owner", async () => {
+    const { registry } = await networkHelpers.loadFixture(deployWithDoc);
+    const [exists, docId, firstOwner] = await registry.read.findByHash([fileHash]);
+    assert.equal(exists, true);
+    assert.equal(docId, 0n);
+    assert.equal(firstOwner.toLowerCase(), owner.account.address);
+
+    const [missing] = await registry.read.findByHash([keccak256(toHex("other"))]);
+    assert.equal(missing, false);
+
+    await viem.assertions.revertWithCustomError(
+      registry.write.registerDocument([...docArgs], { account: alice.account }),
+      registry,
+      "DuplicateFile",
+    );
+  });
+
   it("rejects direct writes to the audit log", async () => {
     const { audit } = await networkHelpers.loadFixture(deploy);
     await viem.assertions.revertWithCustomError(

@@ -65,6 +65,10 @@ Then build the web app with `VITE_NETWORK=amoy`, `VITE_STORAGE_NODES=...`, and `
 
 ## Known limitations
 
-- Self-hosted local PRE nodes substitute for a public Threshold/TACo network (honest-majority trust among the 3 nodes).
-- Revocation blocks future re-encryption requests; recipients who already downloaded retain their copy (use **Rotate Key** for new versions/forward secrecy).
-- File encryption currently buffers the file in memory in the browser; multi-GB files would need streaming `ReadableStream` encryption.
+- **Self-hosted PRE nodes:** 3 local Node.js Umbral nodes substitute for a public Threshold/TACo network (honest-majority trust among the 3 nodes).
+- **Revocation scope:** Revoking access blocks future re-encryption requests, but recipients who already downloaded the file retain their local copy (use **Rotate Key** for new versions / forward secrecy).
+- **Duplicate detection trade-offs:** On-chain `fileHash` (`SHA-256`) catches exact copies even when renamed, but a 1-byte edit changes the hash; storing raw plaintext hashes on-chain also allows anyone who already possesses a file to check whether it is registered (`findByHash`).
+- **Pinata JWT in browser env:** `VITE_PINATA_JWT` is bundled into the client for local demos; in a public deployment, Pinata uploads should be proxied through a backend so the JWT is not exposed.
+- **In-memory encryption:** Browser file encryption currently buffers the full file in RAM; multi-GB files would need streaming `ReadableStream` encryption.
+- **Direct event-log indexing:** Audit trails and document lists query RPC event logs directly via Viem rather than an indexed subgraph (The Graph), which can be slow over large block ranges on public networks.
+- **Local demo accounts:** Hardhat mnemonic accounts (`Owner`, `Alice`, `Bob`) are exposed in the UI whenever `chain.id === 31337`.

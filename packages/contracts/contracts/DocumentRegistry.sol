@@ -21,6 +21,8 @@ contract DocumentRegistry {
     Document[] private _docs;
     /// docId => grantee => expiry timestamp (0 = no access).
     mapping(uint256 => mapping(address => uint64)) public accessExpiry;
+    /// fileHash => docId + 1 (0 means unregistered).
+    mapping(bytes32 => uint256) private _hashDocPlusOne;
 
     event DocumentRegistered(uint256 indexed docId, address indexed owner, string cid, bytes32 fileHash);
     event AccessGranted(uint256 indexed docId, address indexed owner, address indexed to, uint64 expiresAt);
@@ -32,6 +34,7 @@ contract DocumentRegistry {
     error NoAccess();
     error LengthMismatch();
     error InvalidGrantee();
+    error DuplicateFile(uint256 existingDocId, address existingOwner);
 
     constructor(AuditLog audit_) {
         audit = audit_;
@@ -50,7 +53,10 @@ contract DocumentRegistry {
         bytes calldata encDek,
         bytes32 fileHash
     ) external returns (uint256 docId) {
+        uint256 existing = _hashDocPlusOne[fileHash];
+        if (existing != 0) revert DuplicateFile(existing - 1, _docs[existing - 1].owner);
         docId = _docs.length;
+        _hashDocPlusOne[fileHash] = docId + 1;
         _docs.push(Document(msg.sender, uint64(block.timestamp), fileHash, cid, encMeta, capsule, encDek));
         emit DocumentRegistered(docId, msg.sender, cid, fileHash);
         audit.record(docId, AuditLog.Action.Registered, msg.sender, address(0));
@@ -106,6 +112,13 @@ contract DocumentRegistry {
     function getDocument(uint256 docId) external view returns (Document memory) {
         if (docId >= _docs.length) revert UnknownDocument();
         return _docs[docId];
+    }
+
+    function findByHash(bytes32 fileHash) external view returns (bool exists, uint256 docId, address owner) {
+        uint256 stored = _hashDocPlusOne[fileHash];
+        if (stored == 0) return (false, 0, address(0));
+        docId = stored - 1;
+        return (true, docId, _docs[docId].owner);
     }
 
     function documentCount() external view returns (uint256) {
